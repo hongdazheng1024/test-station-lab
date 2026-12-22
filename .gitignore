@@ -1,0 +1,9 @@
+# LabVIEW per-machine / per-user files
+*.aliases
+*.lvlps
+.*.UserState/
+
+# .NET build output
+bin/
+obj/
+.vs/

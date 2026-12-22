@@ -1,6 +1,4 @@
 ﻿using System.Globalization;
-using System;
-using System.IO;
 
 namespace Practice.Core;
 
@@ -8,6 +6,10 @@ public record TestResult(string Name, double Value, bool Pass);
 
 public struct PointS { public double X; }
 public class  PointC { public double X; }
+
+public enum TempUnit { C, F, K }
+
+public record ReadingStats(int Count, double Min, double Max, double Mean, double StdDev);
 
 public class ReadingWindow
 {
@@ -67,13 +69,14 @@ public static class StationErrorCodes
     public const int ConfigFileMissing = 5101;
     public const int ConfigKeyMissing  = 5102;
     public const int ConfigBadValue    = 5103;
+    public const int ConfigSyntax      = 5104;
 
     // 5200–5299: instruments
     public const int InstrumentNoReply  = 5201;
     public const int InstrumentBadReply = 5202;
 }
 
-public class Class1
+public class Readings
 {
     public static bool TryParseReading(string? reply, out double value)
     {
@@ -91,8 +94,10 @@ public class Class1
 
         return false;
     }
+}
 
-    public enum TempUnit { C, F, K }
+public class Temp
+{
     public static double Convert(double value, TempUnit from, TempUnit to)
     {
         const double absoluteZeroCelsius = -273.15;
@@ -126,8 +131,10 @@ public class Class1
             _ => throw new ArgumentException("Invalid temperature unit", nameof(to))  
         };
     }
+}
 
-    public record ReadingStats(int Count, double Min, double Max, double Mean, double StdDev);
+public class Status
+{
     public static ReadingStats Compute(IEnumerable<double> readings)
     {
         var readingList = readings.ToList();
@@ -223,7 +230,10 @@ public class Class1
         return results.Where(r => r.Pass).GroupBy(r => r.Name).ToDictionary(g => g.Key, g => g.Count());
                                 
     }
+}
 
+public class Class1
+{
     public static void BumpForStruct(PointS p) => p.X++;   // changes the method's copy only
     public static void BumpForClass(PointC p) => p.X++;
 
@@ -326,22 +336,170 @@ public class MeasurementRunner
 
 public class IniConfig
 {
-    private readonly Dictionary<string, Dictionary<string, string>> _sections = new();
+    private readonly Dictionary<string, Dictionary<string, string>> _sections = new(StringComparer.OrdinalIgnoreCase);
 
-    private IniConfig()
+    private IniConfig(){}
+
+    public static IniConfig Parse(string text)
     {
-        
+        var config = new IniConfig();
+ 
+        using(var reader = new StringReader(text))
+        {
+            string? line;
+            string currentSectionName = "";
+            Dictionary<string, string>? currentSection = null;
+            int lineNumber = 0;
+
+            ConfigException SyntaxError(string message)
+                => new(StationErrorCodes.ConfigSyntax, $"Line {lineNumber}: {message}");
+
+            while((line = reader.ReadLine()) != null)
+            {
+                lineNumber++;
+                string trimmedLine = line.Trim();
+                
+                if (trimmedLine.Length == 0 || trimmedLine.StartsWith(';'))
+                {
+                    continue;
+                }
+
+                if(trimmedLine.StartsWith('[') && trimmedLine.EndsWith(']'))
+                {
+                    string sectionName = trimmedLine[1..^1].Trim();
+                    if(string.IsNullOrWhiteSpace(sectionName))
+                    {
+                        throw SyntaxError($"empty section name'{trimmedLine}'.");
+                    }
+                    
+                    if (!config._sections.TryGetValue(sectionName, out currentSection))
+                    {
+                        currentSection = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        config._sections[sectionName] = currentSection;
+                    }
+                    currentSectionName = sectionName;
+                } 
+                else
+                {
+                    int equals = trimmedLine.IndexOf('=');
+                    if (equals < 0)
+                        throw SyntaxError($"expected 'key = value' but found '{trimmedLine}'.");
+
+                    string key   = trimmedLine[..equals].Trim();          // everything before the first '='
+                    string value = trimmedLine[(equals + 1)..].Trim();
+                    
+
+                    if (key.Length == 0)
+                        throw SyntaxError("missing key name before '='.");
+
+                    if (currentSection is null)
+                        throw SyntaxError($"'{key}' appears before any [Section] header.");
+
+                    if (!currentSection.TryAdd(key, value))
+                        throw SyntaxError($"duplicate key '{key}' in section [{currentSectionName}].");
+
+                }
+            }
+        }
+
+        return config;
     }
 
-    // public static IniConfig Parse(string text)
-    // {
-    //     using(var reader = new StringReader(text))
-    //     {
-    //         string? line;
-    //         while((line = reader.ReadLine()) != null)
-    //         {
-    //             Console.WriteLine(line);
-    //         }
-    //     }
-    // }
+    public string? GetString(string section, string key)
+    {
+        return _sections.TryGetValue(section, out var keys) && keys.TryGetValue(key, out var value)
+            ? value
+            : null;                                    // missing → null
+    }
+
+    public double GetDouble(string section, string key, double defaultValue)
+    {
+        string? value = GetString(section, key);
+        if (value is null)
+            return defaultValue;                       // MISSING → default
+
+        if (Readings.TryParseReading(value, out double result))
+            return result;
+
+        throw new ConfigException(StationErrorCodes.ConfigBadValue,   // PRESENT but bad → error
+            $"[{section}] {key} = '{value}' is not a valid number.");
+    }
+}
+
+public static class Limits
+{
+    public static void Validate(double low, double high, string? stepName = null)
+    {
+        string where = stepName is null ? "" : $"Step {stepName}";
+
+        if(!double.IsFinite(low) || !double.IsFinite(high))
+        {
+            throw new StationException(StationErrorCodes.LimitsNotFinite, $"{where}limits must be finite numbers (low = {low}, high = {high}).");
+        }
+
+        if(low > high)
+        {
+            throw new StationException(StationErrorCodes.LimitsReversed, $"{where}low limit ({low}) is greater than high limit ({high}).");
+        }
+    }
+}
+
+public interface IDmm
+{
+    Task<double> MeasureVoltageAsync(CancellationToken ct);
+}
+
+public class SimulatedDmm : IDmm
+{
+    public int CallCount { get; private set; }
+    private readonly Random _rng;
+    private readonly double _nominal;
+    private readonly double _noise;
+    private readonly int _failEveryN;
+    private readonly int _delayMs;
+    public SimulatedDmm(double nominal, double noise, int failEveryN = 0, int seed = 1, int delayMs = 0)
+    {
+        IsFinite(nominal, "nominal");
+        IsFinite(seed, "seed");
+            
+        EnsureNonNegative(noise, "noise");
+        EnsureNonNegative(failEveryN, "failEveryN");
+        EnsureNonNegative(delayMs, "delayMs");
+
+        _nominal = nominal;
+        _rng = new Random(seed);
+        _noise = noise;
+        _failEveryN = failEveryN;
+        _delayMs = delayMs;
+    }
+
+    public async Task<double> MeasureVoltageAsync(CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        await Task.Delay(_delayMs, ct);
+
+        CallCount++;
+        
+        if (_failEveryN > 0 && CallCount % _failEveryN == 0)
+            throw new IOException($"Simulated timeout (call {CallCount}).");
+
+        return  _nominal + (_rng.NextDouble() * 2 - 1) * _noise;
+    }
+
+    private static void EnsureNonNegative(double number, string name)
+    {
+        IsFinite(number, name);
+        if(number < 0)
+        {
+            throw new ArgumentOutOfRangeException(name, number, $"{name} must be zero or greater.");
+        }
+    }
+
+    private static void IsFinite(double number, string name)
+    {
+        if(!double.IsFinite(number))
+        {
+            throw new ArgumentOutOfRangeException(name, number, $"{name} must be finite.");
+        }
+    }
 }

@@ -20,7 +20,7 @@ public class ReadingsTests
     [InlineData("0", 0.0)]                  // zero is a valid reading
     public void TryParseReading_ValidReply_ReturnsTrueAndValue(string reply, double expected)
     {
-        bool ok = Class1.TryParseReading(reply, out double value);
+        bool ok = Readings.TryParseReading(reply, out double value);
 
         Assert.True(ok);
         Assert.Equal(expected, value, precision: 9);
@@ -35,7 +35,7 @@ public class ReadingsTests
     [InlineData("\t 5.0 \n")]
     public void TryParseReading_SurroundingWhitespace_IsIgnored(string reply)
     {
-        bool ok = Class1.TryParseReading(reply, out double value);
+        bool ok = Readings.TryParseReading(reply, out double value);
 
         Assert.True(ok);
         Assert.Equal(5.0, value, precision: 9);
@@ -53,7 +53,7 @@ public class ReadingsTests
     [InlineData("--5")]                     // malformed sign
     public void TryParseReading_InvalidReply_ReturnsFalseAndZero(string reply)
     {
-        bool ok = Class1.TryParseReading(reply, out double value);
+        bool ok = Readings.TryParseReading(reply, out double value);
 
         Assert.False(ok);
         Assert.Equal(0.0, value);
@@ -62,7 +62,7 @@ public class ReadingsTests
     [Fact]
     public void TryParseReading_NullReply_ReturnsFalseAndZero()
     {
-        bool ok = Class1.TryParseReading(null, out double value);
+        bool ok = Readings.TryParseReading(null, out double value);
 
         Assert.False(ok);
         Assert.Equal(0.0, value);
@@ -79,7 +79,7 @@ public class ReadingsTests
             // On a German PC, the default decimal separator is a comma.
             CultureInfo.CurrentCulture = new CultureInfo("de-DE");
 
-            bool ok = Class1.TryParseReading("4.98", out double value);
+            bool ok = Readings.TryParseReading("4.98", out double value);
 
             Assert.True(ok);
             Assert.Equal(4.98, value, precision: 9);   // not 498
@@ -101,7 +101,7 @@ public class ReadingsTests
     [InlineData("-Infinity")]
     public void TryParseReading_NonFiniteValue_ReturnsFalse(string reply)
     {
-        bool ok = Class1.TryParseReading(reply, out double value);
+        bool ok = Readings.TryParseReading(reply, out double value);
 
         Assert.False(ok);
         Assert.Equal(0.0, value);

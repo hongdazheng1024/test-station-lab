@@ -15,8 +15,8 @@ public class ResultSummaryTests
     public void Summary_And_PassRate(bool[] passes, string expectedSummary, double expectedPassRate)
     {
         var results = MakeResults(passes);
-        var summary = Class1.Summarize(results);
-        var passRate = Class1.PassRate(results);
+        var summary = Status.Summarize(results);
+        var passRate = Status.PassRate(results);
 
         Assert.Equal(expectedSummary, summary);
         Assert.Equal(expectedPassRate, passRate, precision: 5);
@@ -25,19 +25,19 @@ public class ResultSummaryTests
     [Fact]
     public void Summarize_NullResults_ThrowsArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() => Class1.Summarize(null!));
+        Assert.Throws<ArgumentNullException>(() => Status.Summarize(null!));
     }
 
     [Fact]
     public void PassRate_NullResults_ThrowsArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() => Class1.PassRate(null!));
+        Assert.Throws<ArgumentNullException>(() => Status.PassRate(null!));
     }
 
     [Fact]
     public void PassRate_EmptyResults_ReturnsZero()
     {
-        var passRate = Class1.PassRate(new List<TestResult>());
+        var passRate = Status.PassRate(new List<TestResult>());
         Assert.Equal(0.0, passRate);
     }
 
@@ -48,19 +48,19 @@ public class ResultSummaryTests
     [InlineData(new[] { false, false },                     new[] { "Test1", "Test2" })]           // all fail 
     public void FailedNames_ReturnsFailuresInOriginalOrder(bool[] results, string[] expectedFailedNames)
     {
-        var failedNames = Class1.FailedNames(MakeResults(results));
+        var failedNames = Status.FailedNames(MakeResults(results));
         Assert.Equal(expectedFailedNames, failedNames);
     }
 
     [Fact]
     public void FailedNames_NullResults_ThrowsArgumentNullException()
     {
-        Assert.Throws<ArgumentNullException>(() => Class1.FailedNames(null!));
+        Assert.Throws<ArgumentNullException>(() => Status.FailedNames(null!));
     }
 
     [Fact]
     public void FailedNames_EmptyResults_ReturnsArgumentException()
     {
-        Assert.Throws<ArgumentException>(() => Class1.FailedNames(new List<TestResult>()));
+        Assert.Throws<ArgumentException>(() => Status.FailedNames(new List<TestResult>()));
     }
 }

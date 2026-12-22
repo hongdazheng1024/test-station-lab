@@ -12,7 +12,7 @@ public class ReadingStatusTests
 
     public void ComputeReadingStats_ValidReadings_ReturnsCorrectStats(double[] readings, int expectedCount, double expectedMin, double expectedMax, double expectedMean, double expectedStdDev)
     {
-        var stats = Class1.Compute(readings);
+        var stats = Status.Compute(readings);
 
         Assert.Equal(expectedCount, stats.Count);
         Assert.Equal(expectedMin, stats.Min, precision: 4);

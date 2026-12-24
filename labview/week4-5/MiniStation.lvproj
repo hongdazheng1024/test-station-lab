@@ -13,6 +13,9 @@
 		<Property Name="server.vi.propertiesEnabled" Type="Bool">true</Property>
 		<Property Name="specify.custom.address" Type="Bool">false</Property>
 		<Item Name="MiniStation.vi" Type="VI" URL="../MiniStation.vi"/>
+		<Item Name="ReadConfig.vi" Type="VI" URL="../ReadConfig.vi"/>
+		<Item Name="SampleResult.ctl" Type="VI" URL="../SampleResult.ctl"/>
+		<Item Name="StationConfig.ctl" Type="VI" URL="../StationConfig.ctl"/>
 		<Item Name="StationState.ctl" Type="VI" URL="../StationState.ctl"/>
 		<Item Name="Dependencies" Type="Dependencies"/>
 		<Item Name="Build Specifications" Type="Build"/>

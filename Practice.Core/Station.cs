@@ -430,9 +430,9 @@ public static class Limits
 {
     public static void Validate(double low, double high, string? stepName = null)
     {
-        string where = stepName is null ? "" : $"Step {stepName}";
+        string where = stepName is null ? "" : $"Step {stepName}: ";
 
-        if(!double.IsFinite(low) || !double.IsFinite(high))
+        if (!double.IsFinite(low) || !double.IsFinite(high))
         {
             throw new StationException(StationErrorCodes.LimitsNotFinite, $"{where}limits must be finite numbers (low = {low}, high = {high}).");
         }
@@ -441,6 +441,16 @@ public static class Limits
         {
             throw new StationException(StationErrorCodes.LimitsReversed, $"{where}low limit ({low}) is greater than high limit ({high}).");
         }
+    }
+
+    public static bool CheckLimits(double value, double low, double high)
+    {
+        Validate(low, high);
+
+        if (!double.IsFinite(value))
+            return false;
+
+        return value >= low && value <= high;
     }
 }
 

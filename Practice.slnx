@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="Playground/Playground.csproj" Id="77afbbcc-265e-4e3a-b7ed-678a632075fc" />
   <Project Path="Practice.Core/Practice.Core.csproj" />
   <Project Path="Practice.Tests/Practice.Tests.csproj" />
 </Solution>
